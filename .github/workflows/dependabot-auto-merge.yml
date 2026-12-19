@@ -1,6 +1,7 @@
 # kittchy/infrastructure の Terraform が管理している。直接編集しても次の apply で戻る
 # Dependabot の patch / minor 更新は auto-merge を有効にする。必須チェックがあれば通った時点で、なければすぐにマージされる
 # major は破壊的変更が入りうるので対象外にして、手で見てからマージする
+# GitHub Actions の action は workflow の Secrets に触れるので、上流で乗っ取られた版が人の確認なしに入らないよう対象外にする
 name: Dependabot auto-merge
 
 on: pull_request
@@ -21,10 +22,13 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
+      # package-ecosystem は Dependabot のブランチ名から取るので、github-actions は github_actions になる
       - name: patch / minor の auto-merge を有効にする
         if: |
-          steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
-          steps.metadata.outputs.update-type == 'version-update:semver-minor'
+          steps.metadata.outputs.package-ecosystem != 'github_actions' && (
+            steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
+            steps.metadata.outputs.update-type == 'version-update:semver-minor'
+          )
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
